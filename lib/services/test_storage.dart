@@ -1,0 +1,81 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+class TestFile {
+  final String fileName;
+  final String filePath;
+  final String title;
+  final String description;
+
+  const TestFile({
+    required this.fileName,
+    required this.filePath,
+    required this.title,
+    required this.description,
+  });
+}
+
+class TestStorage {
+  Future<Directory> getTestsDirectory() async {
+    final documents = await getApplicationDocumentsDirectory();
+
+    final directory = Directory('${documents.path}/tests');
+
+    if (!await directory.exists()) {
+      await directory.create(
+        recursive: true,
+      ); //Создаёт каталог tests, если его нет.
+    }
+    return directory;
+  }
+
+  Future<List<TestFile>> getTests() async {
+    final directory = await getTestsDirectory();
+
+    //Находит файлы с расширением .json.
+    final files = directory.listSync().whereType<File>().where(
+      (file) => file.path.toLowerCase().endsWith('.json'),
+    );
+
+    final tests = <TestFile>[];
+
+    for (final file in files) {
+      //Читает содержимое файлов.
+      try {
+        final content = await file.readAsString();
+
+        final json = jsonDecode(content);
+
+        if (json is! Map<String, dynamic>) {
+          continue;
+        }
+        //Получает title и description
+        final title = json['title'];
+        final description = json['description'];
+        final questions = json['questions'];
+
+        //Пропускает файлы с ошибками.
+        if (title is! String || description is! String || questions is! List) {
+          continue;
+        }
+
+        tests.add(
+          TestFile(
+            fileName: file.uri.pathSegments.last,
+            filePath: file.path,
+            title: title,
+            description: description,
+          ),
+        );
+      } catch (_) {
+        continue;
+      }
+    }
+    //Сортирует тесты по названию группы.
+    tests.sort((a, b) => a.title.compareTo(b.title));
+
+    return tests;
+  }
+}
