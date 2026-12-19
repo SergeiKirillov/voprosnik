@@ -23,6 +23,8 @@ class TestStorage {
 
     final directory = Directory('${documents.path}/tests');
 
+    print('каталог тестов: ${directory.path}');
+
     if (!await directory.exists()) {
       await directory.create(
         recursive: true,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../pages/about_page.dart';
+import '../services/test_storage.dart';
 
 class VoprosnikApp extends StatelessWidget {
   const VoprosnikApp({super.key});
@@ -19,8 +20,35 @@ class VoprosnikApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final TestStorage _storage = TestStorage();
+
+  List<TestFile> _tests = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTests();
+  }
+
+  Future<void> _loadTests() async {
+    final tests = await _storage.getTests();
+
+    if (!mounted) return;
+
+    setState(() {
+      _tests = tests;
+      _loading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +56,11 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Вопросник'),
         actions: [
+          IconButton(
+            onPressed: _loadTests,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Обновить список',
+          ),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'about') {
@@ -43,7 +76,34 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: const Center(child: Text('Вопросник')),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_tests.isEmpty) {
+      return const Center(child: Text('Файлы тестов не найдены'));
+    }
+
+    return ListView.builder(
+      itemCount: _tests.length,
+      itemBuilder: (context, index) {
+        final test = _tests[index];
+
+        return ListTile(
+          leading: const Icon(Icons.folder_copy_outlined),
+          title: Text(test.title),
+          subtitle: Text(test.description),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            //Переход к тесту
+          },
+        );
+      },
     );
   }
 }
