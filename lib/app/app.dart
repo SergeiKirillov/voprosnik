@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../pages/about_page.dart';
 import '../services/test_storage.dart';
@@ -50,6 +51,36 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> _importTest() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+
+    if (files.isEmpty || files.first.path == null) {
+      return;
+    }
+
+    final filePath = files.first.path!;
+
+    try {
+      await _storage.importTestFile(filePath);
+
+      await _loadTests();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Тест успешно импортирован')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Ошибка импорта: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -63,6 +94,9 @@ class _HomePageState extends State<HomePage> {
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
+              if (value == 'import') {
+                _importTest();
+              }
               if (value == 'about') {
                 Navigator.push(
                   context,
@@ -71,6 +105,10 @@ class _HomePageState extends State<HomePage> {
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'import',
+                child: Text('Импортировать тест'),
+              ),
               const PopupMenuItem(value: 'about', child: Text('O программе')),
             ],
           ),
