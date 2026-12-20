@@ -104,6 +104,40 @@ class TestStorage {
       throw const FormatException('Файл не содержит обязательные данные');
     }
 
+    for (final question in questions) {
+      if (question is! Map<String, dynamic>) {
+        throw const FormatException('Неверная структура вопроса');
+      }
+
+      final id = question['id'];
+      final text = question['question'];
+      final answers = question['answers'];
+
+      if (id is! int ||
+          text is! String ||
+          text.trim().isEmpty ||
+          answers is! List ||
+          answers.length < 2) {
+        throw const FormatException('Некоректные данные вопроса');
+      }
+
+      for (final answer in answers) {
+        if (answer is! Map<String, dynamic>) {
+          throw const FormatException('Неверная структура ответа');          
+        }
+
+        final answerText = answer['text'];
+        final correct = answer['correct'];
+
+        if (answerText is! String ||
+            answerText.trim().isEmpty ||
+            correct is! bool) {
+          throw const FormatException('Некоректные данные ответа');
+        }
+      }
+      
+    }
+
     final directory = await getTestsDirectory();
 
     final fileName = sourceFile.uri.pathSegments.last;

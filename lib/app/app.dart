@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../pages/about_page.dart';
+import '../pages/login_page.dart';
 import '../services/test_storage.dart';
 
 class VoprosnikApp extends StatelessWidget {
@@ -139,6 +140,10 @@ class _HomePageState extends State<HomePage> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             //Переход к тесту
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => LoginPage(test: test)),
+            );
           },
         );
       },

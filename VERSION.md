@@ -85,4 +85,97 @@ flutter pub get
 
 ### lib/services/test_storage.dart 
 
+# version:1.1.2
+## Добавим проверку структуры вопросов и ответов. Это позволит отклонять некорректные тесты до импорта.
+- в importTestFile внесём проверку 
+    ```
+     for (final question in questions) {
+      if (question is! Map<String, dynamic>) {
+        throw const FormatException('Неверная структура вопроса');
+      }
 
+      final id = question['id'];
+      final text = question['question'];
+      final answers = question['answers'];
+
+      if (id is! int ||
+          text is! String ||
+          text.trim().isEmpty ||
+          answers is! List ||
+          answers.length < 2) {
+        throw const FormatException('Некоректные данные вопроса');
+      }
+      
+    }
+    ```
+# version:1.2.1
+Алгоритм работы:
+1. Пользователь выбирает тест.
+2. Открывается окно ввода идентификатора.
+3. Программа проверяет наличие файла пользователя.
+4. Если файл найден, программа загружает данные пользователя.
+5. Если файл не найден, программа создаёт нового пользователя.
+6. После загрузки или создания открывается выбранный тест.
+
+Имя файла совпадает с идентификатором пользователя.
+Например: 019261.json.
+
+Структура данных:
+```
+    {
+    "name": "019261",
+    "total_tests": 0,
+    "total_questions": 0,
+    "total_correct": 0,
+    "total_wrong": 0,
+    "questions_per_session": 10,
+    "topics": {
+        "electrical": {
+        "questions_per_session": 10,
+        "question_stats": [
+            1,
+            4
+        ]
+        }
+    }
+    }
+```
+### Файл авторизации 
+lib/pages/login_page.dart
+Подключение его в окно 
+    ```
+        onTap: () {
+            //Переход к тесту
+            Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => LoginPage(test: test)),
+            );
+        },
+    ```
+### Хранилище пользователей
+В каталоге lib/services/ создаём файл user_storage.dart
+Что делает код:
+1. Получает каталог документов приложения.
+2. Создаёт каталог tests/user, если его нет.
+3. Возвращает каталог пользователей.
+Итоговый путь:`Документы/tests/user/`
+4. getUser(String userId) 
+    - если файл с именем пользователя есть то читаем его и возвращаем 'Map<String, dynamic>'
+    - если  нету то возвращаем null
+5. createUser(String userId)
+    - Проверяет наличие файла пользователя.
+    - Создаёт начальные данные.
+    - Записывает данные в JSON.
+    - Возвращает созданные данные.
+    Подключим авторизацию к кнопке.
+    ```
+    SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+        onPressed: _authorize,
+        child: const Text('Продолжить'),
+        ),
+    ),
+    ```
+
+    
