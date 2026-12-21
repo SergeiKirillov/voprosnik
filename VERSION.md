@@ -178,4 +178,107 @@ lib/pages/login_page.dart
     ),
     ```
 
-    
+
+
+
+# version:1.3.1 - Основная часть программы
+## Этап 1. Подготовка списка вопросов (version:1.3.1)
+1. Загрузить тестовое задание из JSON.
+2. Получить номера всех вопросов.
+3. Загрузить конфигурацию текущего пользователя.
+4. Получить список вопросов с правильными ответами.
+5. Исключить эти вопросы из общего списка.
+6. Сохранить полученный список для текущего тестирования.
+
+class TestFile {
+  final String idDB;
+  final String version;
+  final String title;
+  final String description;
+  final int questionCount;
+
+  const TestFile({
+    required this.idDB,
+    required this.version,
+    required this.title,
+    required this.description,
+    required this.questionCount,
+  });
+}
+
+//Модель хранит текст ответа и признак правильности.
+class Answer {
+  final String text;
+  final bool correct;
+
+  const Answer({
+    required this.text,
+    required this.correct,
+  });
+  factory Answer.fromJson(Map<String, dynamic> json) { ... }
+}
+
+//Модель хранит вопрос и его варианты ответов.
+class Question {
+  final int id;
+  final String topic;
+  final String question;
+  final List<Answer> answers;
+  final String comment;
+
+  const Question({
+    required this.id,
+    required this.topic,
+    required this.question,
+    required this.answers,
+    required this.comment,
+  });
+  factory Question.fromJson(Map<String, dynamic> json){...}
+}
+
+
+### загрузка вопросов из JSON и создание списка доступных вопросов. (version: 1.3.1+2)
+В `lib/services/test_storage.dart` добавлен `Future<List<Question>> getQuestions(TestFile test) async {...}`
+Метод выполняет четыре действия:
+1. Находит JSON-файл по idDB.
+2. Читает содержимое файла.
+3. Получает список вопросов.
+4. Преобразует JSON в объекты Question.
+
+
+
+
+
+
+## Этап 2. Выбор вопроса (version:1.3.2 )
+1. Проверить наличие вопросов в списке.
+2. Выбрать случайный номер вопроса.
+3. Загрузить текст вопроса.
+4. Загрузить варианты ответов.
+5. Перемешать варианты ответов.
+6. Отобразить вопрос на экране.
+## Этап 3. Проверка ответа (version:1.3.3)
+Каждый вариант ответа содержит два значения:
+- Текст варианта ответа.
+- Признак правильности (bool).
+## Этап 4. Обработка результата (version:1.3.4)
+При правильном ответе:
+1. Записать номер вопроса в правильные ответы пользователя.
+2. Обновить статистику.
+3. Удалить номер вопроса из текущего списка.
+При неправильном ответе:
+1. Показать правильный ответ.
+2. Показать ссылку для разбора вопроса с помощью ИИ.
+3. Обновить статистику.
+4. Удалить номер вопроса из текущего списка.
+## Этап 5. Следующий вопрос (version:1.3.5)
+1. Проверить оставшиеся вопросы.
+2. Если вопросы есть, загрузить следующий случайный вопрос.
+3. Если вопросов нет, открыть статистику.
+## Этап 6. Статистика (version:1.3.6)
+Предлагаю предусмотреть следующие показатели:
+- Количество вопросов в тестировании.
+- Количество правильных ответов.
+- Количество неправильных ответов.
+- Процент правильных ответов.
+

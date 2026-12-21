@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../models/test_file.dart';
+import '../models/question.dart';
+
+/* 
 class TestFile {
   final String fileName;
   final String filePath;
@@ -15,7 +19,8 @@ class TestFile {
     required this.title,
     required this.description,
   });
-}
+} 
+*/
 
 class TestStorage {
   Future<Directory> getTestsDirectory() async {
@@ -53,22 +58,36 @@ class TestStorage {
         if (json is! Map<String, dynamic>) {
           continue;
         }
-        //Получает title и description
+
+        final idDB = json['idDB'];
+        //Проверка на совпадение имени файла и поля idDB в переменной
+        if (idDB is! String) {
+          continue;
+        }
+        if (file.uri.pathSegments.last != '$idDB.json') {
+          continue;
+        }
+        final version = json['version'];
         final title = json['title'];
         final description = json['description'];
         final questions = json['questions'];
 
         //Пропускает файлы с ошибками.
-        if (title is! String || description is! String || questions is! List) {
+        if (idDB is! String ||
+            version is! String ||
+            title is! String ||
+            description is! String ||
+            questions is! List) {
           continue;
         }
 
         tests.add(
           TestFile(
-            fileName: file.uri.pathSegments.last,
-            filePath: file.path,
+            idDB: idDB,
+            version: version,
             title: title,
             description: description,
+            questionCount: questions.length,
           ),
         );
       } catch (_) {
@@ -79,6 +98,33 @@ class TestStorage {
     tests.sort((a, b) => a.title.compareTo(b.title));
 
     return tests;
+  }
+
+  Future<List<Question>> getQuestions(TestFile test) async {
+    final directory = await getTestsDirectory();
+
+    final file = File('${directory.path}/${test.idDB}.json');
+
+    if (!await file.exists()) {
+      throw const FormatException('Файл тестового задания не найден');
+    }
+
+    final content = await file.readAsString();
+    final json = jsonDecode(content);
+
+    if (json is! Map<String, dynamic>) {
+      throw const FormatException('Некорректная структура текстового задания');
+    }
+
+    final questionsJson = json['question'];
+
+    if (questionsJson is! List) {
+      throw const FormatException('Список вопросов не найден');
+    }
+
+    return questionsJson
+        .map((question) => Question.fromJson(question))
+        .toList();
   }
 
   Future<void> importTestFile(String sourcePath) async {
@@ -123,7 +169,7 @@ class TestStorage {
 
       for (final answer in answers) {
         if (answer is! Map<String, dynamic>) {
-          throw const FormatException('Неверная структура ответа');          
+          throw const FormatException('Неверная структура ответа');
         }
 
         final answerText = answer['text'];
@@ -135,7 +181,6 @@ class TestStorage {
           throw const FormatException('Некоректные данные ответа');
         }
       }
-      
     }
 
     final directory = await getTestsDirectory();

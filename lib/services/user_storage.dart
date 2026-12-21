@@ -32,7 +32,7 @@ class UserStorage {
     final json = jsonDecode(content);
 
     if (json is! Map<String, dynamic>) {
-      throw const FormatException('Некоторые данные пользователя');
+      throw const FormatException('Некоторая структура данных пользователя');
     }
 
     return json;
