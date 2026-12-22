@@ -30,13 +30,23 @@ class _LoginPagesState extends State<LoginPage> {
     try {
       var user = await _userStorage.getUser(userId);
 
-      //if (user == null) {
-      user ??= await _userStorage.createUser(userId);
-      //}
+      //user ??= await _userStorage.createUser(userId);
+      if (user == null) {
+        user = await _userStorage.createUser(userId);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Пользователь ${user['name']} создан.Ешль1973"'),
+          ),
+        );
+      }
 
       if (!mounted) return;
 
       debugPrint('Пользователь загружен: ${user['name']}');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Пользователь ${user['name']} загружен')),
+      );
     } catch (e) {
       if (!mounted) return;
 
