@@ -73,8 +73,7 @@ class TestStorage {
         final questions = json['questions'];
 
         //Пропускает файлы с ошибками.
-        if (idDB is! String ||
-            version is! String ||
+        if (version is! String ||
             title is! String ||
             description is! String ||
             questions is! List) {
@@ -116,7 +115,7 @@ class TestStorage {
       throw const FormatException('Некорректная структура текстового задания');
     }
 
-    final questionsJson = json['question'];
+    final questionsJson = json['questions'];
 
     if (questionsJson is! List) {
       throw const FormatException('Список вопросов не найден');

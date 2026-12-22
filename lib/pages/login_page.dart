@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:voprosnik/services/user_storage.dart';
 
-//import '../services/test_storage.dart';
+import '../services/test_storage.dart';
 import '../models/test_file.dart';
 
 class LoginPage extends StatefulWidget {
@@ -16,6 +16,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPagesState extends State<LoginPage> {
   final TextEditingController _userController = TextEditingController();
   final UserStorage _userStorage = UserStorage();
+  final TestStorage _testStorage = TestStorage();
 
   Future<void> _authorize() async {
     final userId = _userController.text.trim();
@@ -33,14 +34,56 @@ class _LoginPagesState extends State<LoginPage> {
       //user ??= await _userStorage.createUser(userId);
       if (user == null) {
         user = await _userStorage.createUser(userId);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Пользователь ${user['name']} создан.Ешль1973"'),
-          ),
+          SnackBar(content: Text('Пользователь ${user['name']} создан.')),
         );
       }
 
       if (!mounted) return;
+
+      final questions = await _testStorage.getQuestions(widget.test);
+      final topics = user['topics'] as Map<String, dynamic>;
+      final topic = topics[widget.test.idDB];
+
+      if (topic == null) {
+        topics[widget.test.idDB] = <String, dynamic>{'question_stats': <int>[]};
+        await _userStorage.saveUser(userId, user);
+      }
+
+      //статистику правильных ответов
+      final currentTopic = topics[widget.test.idDB] as Map<String, dynamic>;
+      final questionStats = currentTopic['question_stats'] as List;
+
+      //список вопросов, на которые пользователь ещё не ответил правильно
+      final availableQuestions = questions
+          .where((question) => !questionStats.contains(question.id))
+          .toList();
+
+      //ограничить количество доступных вопросов значением questions_per_session из настроек файла пользователя.
+      final questionsPerSession = user['questions_per_session'] as int;
+
+      //проверка, хватает ли доступных вопросов для тестирования.Это остановит запуск теста, если пользователь ответил правильно на все вопросы.
+      if (availableQuestions.isEmpty) {
+        throw const FormatException('Нет доступных вопросов для тестирования');
+      }
+
+      //случайные вопросы для текущего тестирования.Если доступных вопросов меньше заданного количества, приложение выберет все доступные вопросы.
+      availableQuestions.shuffle();
+      final selectedQuestions = availableQuestions
+      .take(questionsPerSession)
+      .toList();
+      //shuffle() перемешивает доступные вопросы.take() ограничивает количество вопросов.
+
+      
+      debugPrint('Выбрано вопросов: ${selectedQuestions.length}');
+      
+
+
+
+      if (!mounted) return;
+
+      debugPrint('Загружено вопросов: ${questions.length}');
 
       debugPrint('Пользователь загружен: ${user['name']}');
 

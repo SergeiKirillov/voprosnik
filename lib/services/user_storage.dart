@@ -63,4 +63,13 @@ class UserStorage {
 
     return user;
   }
+
+  Future<void> saveUser(String userId, Map<String, dynamic> user) async {
+    final directory = await getUsersDirectory();
+    final file = File('${directory.path}/$userId.json');
+
+    await file.writeAsString(
+      const JsonEncoder.withIndent(' ').convert(user),
+    );
+  }
 }
