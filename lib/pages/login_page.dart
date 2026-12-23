@@ -3,6 +3,7 @@ import 'package:voprosnik/services/user_storage.dart';
 
 import '../services/test_storage.dart';
 import '../models/test_file.dart';
+import 'quiz_page.dart';
 
 class LoginPage extends StatefulWidget {
   final TestFile test;
@@ -71,15 +72,11 @@ class _LoginPagesState extends State<LoginPage> {
       //случайные вопросы для текущего тестирования.Если доступных вопросов меньше заданного количества, приложение выберет все доступные вопросы.
       availableQuestions.shuffle();
       final selectedQuestions = availableQuestions
-      .take(questionsPerSession)
-      .toList();
+          .take(questionsPerSession)
+          .toList();
       //shuffle() перемешивает доступные вопросы.take() ограничивает количество вопросов.
 
-      
       debugPrint('Выбрано вопросов: ${selectedQuestions.length}');
-      
-
-
 
       if (!mounted) return;
 
@@ -87,8 +84,18 @@ class _LoginPagesState extends State<LoginPage> {
 
       debugPrint('Пользователь загружен: ${user['name']}');
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Пользователь ${user['name']} загружен')),
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text('Пользователь ${user['name']} загружен')),
+      // );
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => QuizPage(
+            test: widget.test,
+            questions: selectedQuestions,
+            userId: userId,
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;

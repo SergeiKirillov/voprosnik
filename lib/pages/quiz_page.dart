@@ -4,6 +4,7 @@ import '../models/question.dart';
 import '../models/test_file.dart';
 import '../models/answer.dart';
 import '../services/user_storage.dart';
+import 'statistics_page.dart';
 
 class QuizPage extends StatefulWidget {
   final TestFile test;
@@ -29,6 +30,7 @@ class _QuizPageState extends State<QuizPage> {
   late List<Answer>
   _shuffledAnswers; //хранит перемешанные ответы текущего вопроса
   bool _answered = false;
+  bool _isFinished = false;
   Answer? _selectedAnswer;
   final List<int> _correctQuestionIds =
       []; //список ID вопросов с правильными ответами.
@@ -123,14 +125,34 @@ class _QuizPageState extends State<QuizPage> {
   //_finishQuiz - метод завершения тестирования.
 
   Future<void> _finishQuiz() async {
+    //При успешном сохранении повторный запуск будет заблокирован.
+    if (_isFinished) return;
+
+    setState(() {
+      _isFinished = true;
+    });
+
     try {
       await _saveResults();
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Результаты сохранены')));
+      // ScaffoldMessenger.of(context)
+      //     .showSnackBar(const SnackBar(content: Text('Результаты сохранены')));
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => StatisticsPage(
+            totalQuestions: widget.questions.length,
+            correctAnswers: _correctAnswers,
+            wrongAnswers: _wrongAnswers,
+          ),
+        ),
+      );
     } catch (e) {
+      //При ошибке сохранения пользователь сможет повторить попытку.
+      _isFinished = false;
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -196,10 +218,10 @@ class _QuizPageState extends State<QuizPage> {
             //Добавим кнопку перехода к следующему вопросу.
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed:
-                  _answered &&
-                      _currentQuestionIndex < widget.questions.length - 1
-                  ? _nextQuestion
+              onPressed: _answered && !_isFinished
+                  ? _currentQuestionIndex < widget.questions.length - 1
+                        ? _nextQuestion
+                        : _finishQuiz
                   : null,
               child: const Text('Следующий вопрос'),
             ),
