@@ -120,6 +120,25 @@ class _QuizPageState extends State<QuizPage> {
     await _userStorage.saveUser(widget.userId, user);
   }
 
+  //_finishQuiz - метод завершения тестирования.
+
+  Future<void> _finishQuiz() async {
+    try {
+      await _saveResults();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Результаты сохранены')));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка сохранения результатов: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
