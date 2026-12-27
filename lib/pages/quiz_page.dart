@@ -4,7 +4,8 @@ import '../models/question.dart';
 import '../models/test_file.dart';
 import '../models/answer.dart';
 import '../services/user_storage.dart';
-import 'statistics_page.dart';
+
+//import 'statistics_page.dart';
 
 class QuizPage extends StatefulWidget {
   final TestFile test;
@@ -64,13 +65,18 @@ class _QuizPageState extends State<QuizPage> {
       }
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          answer.correct ? 'Правильный ответ' : 'Неправильный ответ',
-        ),
-      ),
-    );
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   SnackBar(
+    //     content: Text(
+    //       answer.correct ? 'Правильный ответ' : 'Неправильный ответ',
+    //     ),
+    //   ),
+    // );
+
+    if (!answer.correct) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Неправильный ответ')));
+    }
   }
 
   //  метод _nextQuestion().
@@ -140,7 +146,7 @@ class _QuizPageState extends State<QuizPage> {
       // ScaffoldMessenger.of(context)
       //     .showSnackBar(const SnackBar(content: Text('Результаты сохранены')));
 
-      Navigator.of(context).pushReplacement(
+      /* Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => StatisticsPage(
             totalQuestions: widget.questions.length,
@@ -148,7 +154,8 @@ class _QuizPageState extends State<QuizPage> {
             wrongAnswers: _wrongAnswers,
           ),
         ),
-      );
+      ); */
+      Navigator.of(context).pop();
     } catch (e) {
       //При ошибке сохранения пользователь сможет повторить попытку.
       _isFinished = false;
