@@ -33,8 +33,21 @@
 
     для сборки запускаем 
     `./scripts/build_linux.sh`
+    `./scripts/build_android.sh`
+
     для запуска программы 
     `./build/linux/x64/release/bundle/voprosnik`
+
+    ```
+    ./scripts/build_android.sh
+    
+    adb devices
+    
+    adb push ~/Загрузки/workers.json /sdcard/Download/workers.json
+    
+    adb install -r build/app/outputs/flutter-apk/app-release.apk
+
+    ```
 
 # version:1.1.1
 ## Запуск программы - первый экран - выбор теста для тестирования

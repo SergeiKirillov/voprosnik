@@ -172,6 +172,22 @@ class _QuizPageState extends State<QuizPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.test.title)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _answered && !_isFinished
+                  ? _currentQuestionIndex < widget.questions.length - 1
+                        ? _nextQuestion
+                        : _finishQuiz
+                  : null,
+              child: const Text('Следующий вопрос'),
+            ),
+          ),
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -223,15 +239,15 @@ class _QuizPageState extends State<QuizPage> {
               ),
             ),
             //Добавим кнопку перехода к следующему вопросу.
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _answered && !_isFinished
-                  ? _currentQuestionIndex < widget.questions.length - 1
-                        ? _nextQuestion
-                        : _finishQuiz
-                  : null,
-              child: const Text('Следующий вопрос'),
-            ),
+            // const SizedBox(height: 16),
+            // ElevatedButton(
+            //   onPressed: _answered && !_isFinished
+            //       ? _currentQuestionIndex < widget.questions.length - 1
+            //             ? _nextQuestion
+            //             : _finishQuiz
+            //       : null,
+            //   child: const Text('Следующий вопрос'),
+            // ),
           ],
         ),
       ),
