@@ -57,6 +57,10 @@ class UserStorage {
       'total_wrong': 0,
       'questions_per_session': 10,
       'topics': <String, dynamic>{},
+      'periodic_testing': <String,dynamic>{
+        'enabled':false,
+      },
+      'periodic_results':<String,dynamic>{},
     };
 
     await file.writeAsString(const JsonEncoder.withIndent(' ').convert(user));

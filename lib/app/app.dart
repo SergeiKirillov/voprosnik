@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+//import 'package:voprosnik/pages/periodic_testing_settings_page.dart';
 //import 'package:voprosnik/models/question.dart';
 
 import '../pages/about_page.dart';
@@ -9,9 +12,13 @@ import '../services/test_storage.dart';
 import '../models/test_file.dart';
 import '../services/auth_storage.dart';
 import '../services/user_storage.dart';
+import '../services/notification_service.dart';
+import '../pages/periodic_testing_settings_page.dart';
 
 class VoprosnikApp extends StatelessWidget {
-  const VoprosnikApp({super.key});
+  final NotificationService notificationService;
+
+  const VoprosnikApp({super.key, required this.notificationService});
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +29,17 @@ class VoprosnikApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: HomePage(
+        notificationService: notificationService,
+      ), //Это передаст сервис уведомлений в HomePage.
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final NotificationService notificationService;
+
+  const HomePage({super.key, required this.notificationService});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -44,10 +55,23 @@ class _HomePageState extends State<HomePage> {
   bool _authLoading = true;
   List<TestFile> _tests = [];
   bool _loading = true;
+  StreamSubscription<String?>? _notificationSubscription;
 
   @override
   void initState() {
     super.initState();
+    _notificationSubscription = widget.notificationService.notificationTapStream
+        .listen((payload) {
+          if (payload == null) return;
+
+          debugPrint('Получено уведомление: $payload');
+        });
+    final initialPayload =
+        widget.notificationService.initialNotificationPayload;
+    if (initialPayload != null) {
+      debugPrint('Запуск через уведомление: $initialPayload');
+      widget.notificationService.initialNotificationPayload = null;
+    }
     _loadTests();
     _restoreSession();
   }
@@ -220,6 +244,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _notificationSubscription?.cancel(); //отмену подписки при закрытии HomePage
     _userController.dispose();
     super.dispose();
   }
@@ -240,6 +265,17 @@ class _HomePageState extends State<HomePage> {
               if (value == 'import') {
                 _importTest();
               }
+
+              if (value == 'periodic') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        PeriodicTestingSettingsPage(userId: _userId!),
+                  ),
+                );
+              }
+
               if (value == 'about') {
                 Navigator.push(
                   context,
@@ -252,6 +288,11 @@ class _HomePageState extends State<HomePage> {
                 value: 'import',
                 child: Text('Импортировать тест'),
               ),
+              if (_userId != null)
+                const PopupMenuItem(
+                  value: 'periodic',
+                  child: Text('Периодическое тестирование'),
+                ),
               const PopupMenuItem(value: 'about', child: Text('O программе')),
             ],
           ),

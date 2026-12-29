@@ -11,12 +11,16 @@ class QuizPage extends StatefulWidget {
   final TestFile test;
   final List<Question> questions;
   final String userId;
+  final int? initialQuestionId;
+  final bool periodicMode;
 
   const QuizPage({
     super.key,
     required this.test,
     required this.questions,
     required this.userId,
+    this.initialQuestionId,
+    this.periodicMode = false,
   });
 
   @override
@@ -43,6 +47,15 @@ class _QuizPageState extends State<QuizPage> {
   void initState() {
     //Метод выполняется один раз при создании экрана.
     super.initState();
+
+    if (widget.initialQuestionId != null) {
+      final index = widget.questions.indexWhere(
+        (question) => question.id == widget.initialQuestionId,
+      );
+      if (index >= 0) {
+        _currentQuestionIndex = index;
+      }
+    }
 
     _shuffledAnswers = List.of(_currentQuestion.answers);
     _shuffledAnswers.shuffle();
@@ -110,6 +123,11 @@ class _QuizPageState extends State<QuizPage> {
       throw Exception('Пользователь не найден');
     }
 
+    if (widget.periodicMode) {
+      //Периодические результаты будут сохраняться отдельно
+      return;
+    }
+
     user['total_tests']++;
     user['total_questions'] += widget.questions.length;
     user['total_correct'] += _correctAnswers;
@@ -128,8 +146,60 @@ class _QuizPageState extends State<QuizPage> {
     await _userStorage.saveUser(widget.userId, user);
   }
 
-  //_finishQuiz - метод завершения тестирования.
+  Future<void> _savePeriodicResult() async {
+    final user = await _userStorage.getUser(widget.userId);
 
+    if (user == null) {
+      throw Exception('Пользователь не найден');
+    }
+
+    final now = DateTime.now();
+
+    final date =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    final results = user['periodic_results'] as Map<String, dynamic>? ?? {};
+
+    final dayResult = results[date] as Map<String, dynamic>? ?? {};
+
+    final testResult =
+        dayResult[widget.test.idDB] as Map<String, dynamic>? ?? {};
+
+    final questions = testResult['questions'] as Map<String, dynamic>? ?? {};
+
+    if (_selectedAnswer!.correct) {
+      final topics = user['topics'] as Map<String, dynamic>? ?? {};
+
+      final topic =
+          topics[widget.test.idDB] as Map<String, dynamic>? ??
+          {'question_stats': <int>[]};
+
+      final questionStats = topic['question_stats'] as List? ?? [];
+
+      topic['question_stats'] = questionStats;
+      topics[widget.test.idDB] = topic;
+      user['topics'] = topics;
+
+      if (!questionStats.contains(_currentQuestion.id)) {
+        questionStats.add(_currentQuestion.id);
+      }
+    }
+
+    questions[_currentQuestion.id.toString()] = {
+      'status': _selectedAnswer!.correct ? 'correct' : 'wrong',
+      'answered_at': now.toIso8601String(),
+    };
+
+    testResult['questions'] = questions;
+    dayResult[widget.test.idDB] = testResult;
+
+    results[date] = dayResult;
+    user['periodic_results'] = results;
+
+    await _userStorage.saveUser(widget.userId, user);
+  }
+
+  //_finishQuiz - метод завершения тестирования.
   Future<void> _finishQuiz() async {
     //При успешном сохранении повторный запуск будет заблокирован.
     if (_isFinished) return;
@@ -139,7 +209,11 @@ class _QuizPageState extends State<QuizPage> {
     });
 
     try {
-      await _saveResults();
+      if (widget.periodicMode) {
+        await _savePeriodicResult();
+      } else {
+        await _saveResults();
+      }
 
       if (!mounted) return;
 
