@@ -10,10 +10,12 @@ class PeriodicTestingService {
   final UserStorage _userStorage;
 
   PeriodicTestingService({
+    //required NotificationService notificationService,
     required this._notificationService,
     TestStorage? testStorage,
     UserStorage? userStorage,
-  }) : _testStorage = testStorage ?? TestStorage(),
+  }) : //_notificationService = notificationService,
+       _testStorage = testStorage ?? TestStorage(),
        _userStorage = userStorage ?? UserStorage();
 
   //метод чтения настроек
@@ -55,7 +57,12 @@ class PeriodicTestingService {
     await _userStorage.saveUser(userId, user);
   }
 
-  //Добавим проверку существования теста. Это нужно для обработки удалённого файла.
+  ///TestStorage уже содержит метод getTests(). Он возвращает список импортированных тестов. Используем его через PeriodicTestingService. Это сохранит единый доступ к данным.
+  Future<List<TestFile>> getTests() async {
+    return _testStorage.getTests();
+  }
+
+  ///Добавим проверку существования теста. Это нужно для обработки удалённого файла.
   Future<TestFile?> getTest(String testId) async {
     final tests = await _testStorage.getTests();
 
@@ -68,7 +75,7 @@ class PeriodicTestingService {
     return null;
   }
 
-  //Получение вопросов выбранного теста
+  ///Получение вопросов выбранного теста
   Future<List<Question>> getQuestions(String testId) async {
     final test = await getTest(testId);
 

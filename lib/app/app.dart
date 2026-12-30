@@ -270,8 +270,10 @@ class _HomePageState extends State<HomePage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        PeriodicTestingSettingsPage(userId: _userId!),
+                    builder: (context) => PeriodicTestingSettingsPage(
+                      userId: _userId!,
+                      notificationService: widget.notificationService,
+                    ),
                   ),
                 );
               }
