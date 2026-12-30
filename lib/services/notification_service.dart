@@ -22,6 +22,9 @@ class NotificationService {
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      linux: LinuxInitializationSettings(
+        defaultActionName: 'Open notification',
+      ),
     );
 
     //await _plugin.initialize(settings: settings);
@@ -34,13 +37,15 @@ class NotificationService {
       },
     );
 
-    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (Platform.isAndroid) {
+      final launchDetails = await _plugin.getNotificationAppLaunchDetails();
 
-    //Код проверяет запуск приложения через уведомление. Он сохраняет payload для дальнейшей обработки.
-    if (launchDetails?.didNotificationLaunchApp ?? false) {
-      initialNotificationPayload = launchDetails?.notificationResponse?.payload;
+      //Код проверяет запуск приложения через уведомление. Он сохраняет payload для дальнейшей обработки.
+      if (launchDetails?.didNotificationLaunchApp ?? false) {
+        initialNotificationPayload =
+            launchDetails?.notificationResponse?.payload;
+      }
     }
-
   }
 
   //запрос разрешения на уведомления для Android 13 и новее.
