@@ -25,6 +25,16 @@ class _PeriodicTestingSettingsPageState
   Map<String, dynamic> _settings = {'enabled': false};
   bool _loading = true;
   List<TestFile> _tests = [];
+  //настройку дней недели.
+  final List<String> _weekdays = [
+    'Понедельник',
+    'Вторник',
+    'Среда',
+    'Четверг',
+    'Пятница',
+    'Суббота',
+    'Воскресенье',
+  ];
 
   //загрузим настройки текущего пользователя.
   Future<void> _loadSettings() async {
@@ -65,6 +75,88 @@ class _PeriodicTestingSettingsPageState
   }
 
   //Добавим выбор теста для периодического тестирования.
+  Widget _buildTestSelector() {
+    final selectedTestId = _settings['test_id'] as String?;
+
+    final hasSelectedTest = _tests.any((test) => test.idDB == selectedTestId);
+
+    return DropdownButtonFormField<String>(
+      initialValue: hasSelectedTest ? selectedTestId : null,
+      decoration: const InputDecoration(
+        labelText: 'Выберите тест',
+        border: OutlineInputBorder(),
+      ),
+      items: _tests.map((test) {
+        return DropdownMenuItem<String>(
+          value: test.idDB,
+          child: Text(test.title),
+        );
+      }).toList(),
+      onChanged: _tests.isEmpty
+          ? null
+          : (value) {
+              setState(() {
+                _settings['test_id'] = value;
+              });
+            },
+    );
+  }
+
+  //выбор дней недели.
+  Widget _buildWeekdaySelector() {
+    final selectedDays = List<int>.from(_settings['weekdays'] ?? []);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Дни текстирования'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: List.generate(7, (index) {
+            final day = index + 1;
+
+            return FilterChip(
+              label: Text(_weekdays[index]),
+              selected: selectedDays.contains(day),
+              onSelected: (selected) {
+                setState(() {
+                  if (selected) {
+                    selectedDays.add(day);
+                  } else {
+                    selectedDays.remove(day);
+                  }
+
+                  _settings['weekdays'] = selectedDays;
+                });
+              },
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _selectStartTime() async {
+    final currentTime = _settings['start_time'] as String? ?? '08:00';
+    final parts = currentTime.split(':');
+
+    final initialTime = TimeOfDay(
+      hour: int.parse(parts[0]),
+      minute: int.parse(parts[1]),
+    );
+
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+    );
+
+    if (selectedTime == null || !mounted) return;
+
+    setState(() {
+      _settings['start_time']='${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2,'0')}'
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +164,18 @@ class _PeriodicTestingSettingsPageState
       appBar: AppBar(title: const Text('Периодическое тестирование')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : Center(child: Text('Пользователь: ${widget.userId}')),
+          //: Center(child: Text('Пользователь: ${widget.userId}')),
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTestSelector(),
+                  const SizedBox(height: 16),
+                  _buildWeekdaySelector(),
+                ],
+              ),
+            ),
     );
   }
 }
