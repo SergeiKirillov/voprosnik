@@ -52,6 +52,45 @@ class PeriodicTestingService {
       throw Exception('Пользователь не найден');
     }
 
+    //user['periodic_testing'] = settings; //сохранение настроек.
+
+    if (settings['enabled'] == true) {
+      final testId = settings['test_id'] as String?;
+
+      if (testId == null || await getTest(testId) == null) {
+        throw Exception('Выбранный тест не найден');
+      }
+
+      final weekdays = settings['weekdays'];
+
+      if (weekdays is! List ||
+          weekdays.isEmpty ||
+          weekdays.any((day) => day is! int || day < 1 || day > 7)) {
+        throw Exception('Некорректные дни тестирования');
+      }
+
+      final startTime = settings['start_time'];
+      final endTime = settings['end_time'];
+
+      final timePattern = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
+      if (startTime is! String ||
+          endTime is! String ||
+          !timePattern.hasMatch(startTime) ||
+          !timePattern.hasMatch(endTime) ||
+          startTime.compareTo(endTime) >= 0) {
+        throw Exception('Некорректное время тестирования');
+      }
+
+      //проверку интервала.
+      final interval = settings['interval_minutes'];
+      const allowedIntervals = [15, 30, 60, 90, 120];
+
+      if (interval is! int || !allowedIntervals.contains(interval)) {
+        throw Exception('Некорректный интервал тестирования');
+      }
+    }
+
     user['periodic_testing'] = settings;
 
     await _userStorage.saveUser(userId, user);
@@ -99,7 +138,7 @@ class PeriodicTestingService {
 
     final questions = await getQuestions(testId);
 
-    final topics = user['topics'] as Map<String, dynamic>;
+    final topics = user['topics'] as Map<String, dynamic>? ?? {};
     final topic = topics[testId] as Map<String, dynamic>?;
     final questionStats = topic?['question_stats'] as List? ?? [];
 
